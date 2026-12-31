@@ -141,7 +141,9 @@ document.getElementById("loginBtn").onclick=async()=>{
 };
 
 document.getElementById("logoutBtn").onclick=()=>signOut(auth);
-
+getRedirectResult(auth).catch(e=>{
+ alert("Login Error: "+e.message);
+});
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
  currentRole=null;
