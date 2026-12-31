@@ -131,8 +131,12 @@ window.showPage=function(id){
 };
 
 document.getElementById("loginBtn").onclick=async()=>{
- try{await signInWithPopup(auth,provider)}
- catch(e){alert("Login error: "+e.message)}
+ try{
+  const result=await signInWithPopup(auth,provider);
+  alert("LOGIN SUCCESS! "+result.user.email);
+ }catch(e){
+  alert("ERROR CODE: "+e.code+"\n"+e.message);
+ }
 };
 
 document.getElementById("logoutBtn").onclick=()=>signOut(auth);
@@ -232,7 +236,7 @@ document.getElementById("search").oninput=e=>{
 };
 
 window.clearProductForm=function(){
- editingId=null;
+  editingId=null;
  ["pName","pPrice","pDescription","pImage","pContact"].forEach(id=>document.getElementById(id).value="");
 };
 
