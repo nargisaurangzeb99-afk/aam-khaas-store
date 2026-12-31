@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,26 +6,25 @@
 <title>AAM KHAAS STORE</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f5f5f5;color:#222}
-header{background:#ffd600;padding:16px;position:sticky;top:0;z-index:5}
-.logo{font-size:24px;font-weight:900;cursor:pointer}
-input{padding:13px;border:1px solid #ddd;border-radius:9px;width:100%;margin-top:12px}
-nav{display:flex;justify-content:space-around;background:white;padding:14px;position:sticky;top:96px;z-index:4}
-button{border:0;border-radius:8px;padding:11px;background:#ffd600;font-weight:bold;cursor:pointer}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;color:#222}
+header{background:#ffd600;padding:15px;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:900;cursor:pointer}
+input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+nav{display:flex;justify-content:space-around;background:white;padding:10px;position:sticky;top:88px;z-index:4}
+button{border:0;border-radius:8px;padding:11px;background:#ffd600;font-weight:bold;margin:4px;cursor:pointer}
 main{padding:14px}
-.banner{background:#202020;color:#ffd600;padding:25px;border-radius:14px;margin-bottom:18px}
-h2{font-size:20px}
-.products{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.product{background:white;border-radius:12px;overflow:hidden}
-.product img{width:100%;height:140px;object-fit:cover;background:#eee}
-.details{padding:10px}
-.details h3{font-size:15px}
-.price{font-size:18px;font-weight:bold;color:#d99b00}
-.small{font-size:12px;color:#777}
-.action{width:100%;margin-top:8px}
-.page{display:none;background:white;padding:16px;border-radius:12px}
+.page{display:none;background:white;padding:14px;border-radius:12px}
 #home{display:block}
-#message{padding:12px;color:#444}
+.banner{background:#222;color:#ffd600;padding:22px;border-radius:14px;margin-bottom:15px}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.product{background:white;border:1px solid #eee;border-radius:12px;overflow:hidden}
+.product img{width:100%;height:145px;object-fit:cover;background:#eee}
+.details{padding:10px}
+.price{font-size:18px;font-weight:bold;color:#b88600}
+.action{width:100%;margin-top:6px}
+.adminbox{background:#f7f7f7;padding:12px;border-radius:10px;margin:12px 0}
+.hidden{display:none}
+.small{font-size:12px;color:#777}
 </style>
 </head>
 <body>
@@ -62,145 +60,277 @@ h2{font-size:20px}
 <h2>My Profile</h2>
 <div id="userInfo">Please sign in with Google.</div>
 <button class="action" id="loginBtn">Continue with Google</button>
-<button class="action" id="logoutBtn" style="display:none">Logout</button>
+<button class="action hidden" id="logoutBtn">Logout</button>
+</section>
+
+<section id="admin" class="page">
+<h2>🔐 Admin Panel</h2>
+<p id="adminStatus"></p>
+
+<div class="adminbox">
+<h3>Add / Edit Product</h3>
+<input id="pName" placeholder="Product name">
+<input id="pPrice" type="number" placeholder="Price">
+<textarea id="pDescription" placeholder="Product description"></textarea>
+<input id="pImage" placeholder="Product image URL">
+<input id="pContact" placeholder="WhatsApp number with country code">
+<button onclick="saveProduct()">Save Product</button>
+<button onclick="clearProductForm()">Clear</button>
+</div>
+
+<div id="adminManagement" class="adminbox hidden">
+<h3>Main Admin: Manage Admins</h3>
+<input id="newAdminUid" placeholder="New Admin Firebase UID">
+<button onclick="addAdmin()">Add Admin</button>
+<h4>Remove Admin</h4>
+<input id="removeAdminUid" placeholder="Admin UID to remove">
+<button onclick="removeAdmin()">Remove Admin</button>
+</div>
+
+<h3>Manage Products</h3>
+<div id="manageProducts"></div>
 </section>
 </main>
 
 <script type="module">
-import {initializeApp} from
-"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+ getAuth,GoogleAuthProvider,signInWithPopup,
+ onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {
+ getFirestore,collection,getDocs,addDoc,
+ updateDoc,deleteDoc,doc,getDoc,setDoc
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}
-from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-
-import {getFirestore,collection,getDocs}
-from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-
-const firebaseConfig={
-apiKey:"AIzaSyACA3kez7AYbwLZceA2a4zVRzaBQjC8Id4",
-authDomain:"aam-khaas-store.firebaseapp.com",
-projectId:"aam-khaas-store",
-storageBucket:"aam-khaas-store.firebasestorage.app",
-messagingSenderId:"145792644575",
-appId:"1:145792644575:web:d7f7073b0668c0963a806a"
+const firebaseConfig = {
+ apiKey: "AIzaSyACA3kez7AYbwLZce2A4zVRzaBQjC8Id4",
+ authDomain: "aam-khaas-store.firebaseapp.com",
+ projectId: "aam-khaas-store",
+ storageBucket: "aam-khaas-store.firebasestorage.app",
+ messagingSenderId: "145792644575",
+ appId: "1:145792644575:web:d7f7073b0668c0963a806a"
 };
+
+const OWNER_UID = "E2layzthWgO5z4wfOdNP7ixupIF2";
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
 
+let currentUser=null;
+let currentRole=null;
 let productsData=[];
 let cart=[];
+let editingId=null;
 
 window.showPage=function(id){
-document.querySelectorAll('.page').forEach(p=>p.style.display='none');
-document.getElementById(id).style.display='block';
+ document.querySelectorAll(".page").forEach(p=>p.style.display="none");
+ document.getElementById(id).style.display="block";
 };
 
-document.getElementById('loginBtn').onclick=async()=>{
-try{
-await signInWithPopup(auth,provider);
-}catch(e){alert("Login error: "+e.message);}
+document.getElementById("loginBtn").onclick=async()=>{
+ try{await signInWithPopup(auth,provider)}
+ catch(e){alert("Login error: "+e.message)}
 };
 
-document.getElementById('logoutBtn').onclick=()=>signOut(auth);
+document.getElementById("logoutBtn").onclick=()=>signOut(auth);
 
-onAuthStateChanged(auth,user=>{
-const info=document.getElementById('userInfo');
-if(user){
-info.innerHTML=`<h3>${user.displayName||"Customer"}</h3>
-<p>${user.email}</p>
-<img src="${user.photoURL||''}" width="75" style="border-radius:50%">`;
-document.getElementById('loginBtn').style.display='none';
-document.getElementById('logoutBtn').style.display='block';
-}else{
-info.innerHTML="Please sign in with Google.";
-document.getElementById('loginBtn').style.display='block';
-document.getElementById('logoutBtn').style.display='none';
-}
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;
+ currentRole=null;
+ const info=document.getElementById("userInfo");
+
+ if(user){
+  info.innerHTML="<b>"+escapeHTML(user.displayName||"User")+"</b><br>"+escapeHTML(user.email||"");
+  document.getElementById("loginBtn").classList.add("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+
+  try{
+   const adminSnap=await getDoc(doc(db,"admins",user.uid));
+   if(adminSnap.exists()) currentRole=adminSnap.data().role;
+  }catch(e){console.error(e)}
+
+  document.getElementById("adminStatus").textContent=
+   currentRole==="owner"?"Main Admin":currentRole==="admin"?"Admin":"No admin access";
+
+  document.getElementById("adminManagement").classList.toggle("hidden",currentRole!=="owner");
+ }else{
+  info.textContent="Please sign in with Google.";
+  document.getElementById("loginBtn").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.add("hidden");
+  document.getElementById("adminManagement").classList.add("hidden");
+ }
 });
 
-async function loadProducts(){
-try{
-const snap=await getDocs(collection(db,"products"));
-productsData=snap.docs.map(d=>({id:d.id,...d.data()}));
-renderProducts(productsData);
-document.getElementById('message').textContent=
-productsData.length?"":"No products available yet.";
-}catch(e){
-document.getElementById('message').textContent=
-"Database access needs to be configured. Please try again later.";
-console.error(e);
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
 }
+
+async function loadProducts(){
+ try{
+  const snap=await getDocs(collection(db,"products"));
+  productsData=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderProducts(productsData);
+  renderManageProducts();
+  document.getElementById("message").textContent=
+   productsData.length?"":"No products available yet.";
+ }catch(e){
+  document.getElementById("message").textContent="Error loading products: "+e.message;
+ }
 }
 
 function renderProducts(list){
-const area=document.getElementById('products');
-area.innerHTML="";
-list.forEach(p=>{
-const card=document.createElement('div');
-card.className='product';
-const img=document.createElement('img');
-img.src=p.image||"";
-img.alt=p.name||"Product";
-const details=document.createElement('div');
-details.className='details';
-const name=document.createElement('h3');
-name.textContent=p.name||"Product";
-const price=document.createElement('div');
-price.className='price';
-price.textContent="Rs. "+(p.price??"");
-const description=document.createElement('p');
-description.className='small';
-description.textContent=p.description||"";
-const add=document.createElement('button');
-add.className='action';
-add.textContent="Add to Cart";
-add.onclick=()=>addCart(p.id);
-const whatsapp=document.createElement('button');
-whatsapp.className='action';
-whatsapp.textContent="WhatsApp Contact";
-whatsapp.onclick=()=>{
-const number=String(p.contact||"").replace(/\D/g,"");
-if(!number){alert("Seller contact is not available.");return;}
-const msg=`I want this product: ${p.name}\nPrice: Rs. ${p.price}`;
-window.open("https://wa.me/"+number+"?text="+encodeURIComponent(msg),"_blank");
-};
-details.append(name,price,description,add,whatsapp);
-card.append(img,details);
-area.append(card);
-});
+ const area=document.getElementById("products");
+ area.innerHTML="";
+ list.forEach(p=>{
+  const card=document.createElement("div");
+  card.className="product";
+  const image=document.createElement("img");
+  image.src=p.image||"https://placehold.co/300x300?text=Product";
+  image.alt=p.name||"Product";
+  image.onerror=()=>{image.src="https://placehold.co/300x300?text=No+Image"};
+  const details=document.createElement("div");
+  details.className="details";
+  details.innerHTML=`
+   <h3>${escapeHTML(p.name)}</h3>
+   <div class="price">Rs. ${escapeHTML(p.price)}</div>
+   <p>${escapeHTML(p.description)}</p>
+   <button class="action">🛒 Add to Cart</button>
+   <button class="action">WhatsApp Order</button>`;
+  details.children[3].onclick=()=>addCart(p.id);
+  details.children[4].onclick=()=>orderWhatsApp(p);
+  card.append(image,details);
+  area.appendChild(card);
+ });
+}
+
+function orderWhatsApp(p){
+ const number=String(p.contact||"").replace(/\D/g,"");
+ if(!number){alert("Product contact number missing.");return;}
+ const msg=`Hello! I want this product: ${p.name}. Price: Rs. ${p.price}. Is a discount available? Please share more samples or designs.`;
+ window.open("https://wa.me/"+number+"?text="+encodeURIComponent(msg),"_blank");
 }
 
 function addCart(id){
-const p=productsData.find(x=>x.id===id);
-if(!p)return;
-cart.push(p);
-document.getElementById('cartItems').innerHTML=
-cart.map(x=>`<p>${escapeText(x.name)} — Rs. ${escapeText(x.price)}</p>`).join("");
-alert("Added to cart!");
+ const p=productsData.find(x=>x.id===id);
+ if(p)cart.push(p);
+ document.getElementById("cartItems").innerHTML=
+ cart.length?cart.map(p=>`<p>${escapeHTML(p.name)} - Rs. ${escapeHTML(p.price)}</p>`).join(""):"Your cart is empty.";
+ alert("Added to cart!");
 }
 
-function escapeText(value){
-return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
+document.getElementById("search").oninput=e=>{
+ const q=e.target.value.toLowerCase();
+ renderProducts(productsData.filter(p=>
+ String(p.name||"").toLowerCase().includes(q)||
+ String(p.description||"").toLowerCase().includes(q)
+ ));
+};
+
+window.clearProductForm=function(){
+ editingId=null;
+ ["pName","pPrice","pDescription","pImage","pContact"].forEach(id=>document.getElementById(id).value="");
+};
+
+window.saveProduct=async function(){
+ if(!currentUser||!["owner","admin"].includes(currentRole)){
+  alert("Admin login required.");return;
+ }
+ const name=document.getElementById("pName").value.trim();
+ const price=Number(document.getElementById("pPrice").value);
+ const description=document.getElementById("pDescription").value.trim();
+ const image=document.getElementById("pImage").value.trim();
+ const contact=document.getElementById("pContact").value.trim();
+
+ if(!name||!price||price<1){alert("Enter product name and valid price.");return;}
+ try{
+  const data={name,price,description,image,contact};
+  if(editingId){
+   await updateDoc(doc(db,"products",editingId),data);
+   alert("Product updated!");
+  }else{
+   await addDoc(collection(db,"products"),data);
+   alert("Product added!");
+  }
+  clearProductForm();
+  await loadProducts();
+ }catch(e){alert("Save error: "+e.message)}
+};
+
+function renderManageProducts(){
+ const area=document.getElementById("manageProducts");
+ area.innerHTML="";
+ if(!["owner","admin"].includes(currentRole))return;
+ productsData.forEach(p=>{
+  const div=document.createElement("div");
+  div.className="adminbox";
+  const name=document.createElement("b");
+  name.textContent=p.name||"Unnamed product";
+  const edit=document.createElement("button");
+  edit.textContent="Edit";
+  edit.onclick=()=>{
+   editingId=p.id;
+   document.getElementById("pName").value=p.name||"";
+   document.getElementById("pPrice").value=p.price||"";
+   document.getElementById("pDescription").value=p.description||"";
+   document.getElementById("pImage").value=p.image||"";
+   document.getElementById("pContact").value=p.contact||"";
+   document.getElementById("admin").scrollIntoView();
+  };
+  const del=document.createElement("button");
+  del.textContent="Delete";
+  del.onclick=async()=>{
+   if(!confirm("Delete this product?"))return;
+   try{
+    await deleteDoc(doc(db,"products",p.id));
+    await loadProducts();
+   }catch(e){alert("Delete error: "+e.message)}
+  };
+  div.append(name,edit,del);
+  area.appendChild(div);
+ });
 }
 
-document.getElementById('search').oninput=e=>{
-const q=e.target.value.toLowerCase();
-renderProducts(productsData.filter(p=>
-(p.name||"").toLowerCase().includes(q)));
+window.addAdmin=async function(){
+ if(currentRole!=="owner"){alert("Only Main Admin can add admins.");return;}
+ const uid=document.getElementById("newAdminUid").value.trim();
+ if(!uid){alert("Enter Firebase UID.");return;}
+ if(uid===OWNER_UID){alert("This is already the Main Admin.");return;}
+ try{
+  await setDoc(doc(db,"admins",uid),{role:"admin"});
+  document.getElementById("newAdminUid").value="";
+  alert("Admin added successfully!");
+ }catch(e){alert("Error: "+e.message)}
+};
+
+window.removeAdmin=async function(){
+ if(currentRole!=="owner"){alert("Only Main Admin can remove admins.");return;}
+ const uid=document.getElementById("removeAdminUid").value.trim();
+ if(!uid){alert("Enter Admin UID.");return;}
+ if(uid===OWNER_UID){alert("Main Admin cannot be removed here.");return;}
+ try{
+  await deleteDoc(doc(db,"admins",uid));
+  document.getElementById("removeAdminUid").value="";
+  alert("Admin removed!");
+ }catch(e){alert("Error: "+e.message)}
 };
 
 let clicks=0;
-document.getElementById('logo').onclick=()=>{
-clicks++;
-if(clicks>=5){
-clicks=0;
-alert("Owner panel will be enabled after secure admin setup.");
-}
+document.getElementById("logo").onclick=()=>{
+ clicks++;
+ if(clicks>=5){
+  clicks=0;
+  if(!currentUser){alert("Please login with Google first.");return;}
+  if(!["owner","admin"].includes(currentRole)){
+   alert("You do not have Admin access.");return;
+  }
+  showPage("admin");
+  renderManageProducts();
+ }
 };
 
 loadProducts();
